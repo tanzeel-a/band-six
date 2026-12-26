@@ -44,9 +44,12 @@ function sampleHtml() {
     ${done ? `<div class="fbk ${ok ? 'good' : 'bad'}" role="status"><b>${ok ? 'Correct' : 'Not quite'}</b><span>${ok ? 'The allergy means pets cannot come.' : SAMPLE[sample][1] + ' In your own list, this question would come back tomorrow.'}</span></div>` : ''}`;
 }
 export function vStart(app) {
-  app.innerHTML = `<div class="page slimp"><h1>Start without an account</h1><p>Your progress is saved in this browser under your name and a short ID.${cloud.on ? ' You can turn it into an account later and keep everything.' : ''}</p>
+  /* On an iPhone, an app on the Home Screen has storage of its own: progress made in Safari does not show up in it. */
+  const own = navigator.standalone === true, fresh = own && !Object.keys(S.profiles).length;
+  app.innerHTML = `<div class="page slimp"><h1>Start without an account</h1><p>Your progress is saved in this ${own ? 'app' : 'browser'} under your name and a short ID.${cloud.on ? ' You can turn it into an account later and keep everything.' : ''}</p>
+    ${fresh ? `<div class="note"><span><b>Practiced in Safari before?</b> This app keeps its own progress. ${cloud.on ? 'Create an account in Safari, then sign in here to have it in both.' : 'To bring yours along, open the site in Safari, choose “Copy as a code” in Settings, and paste the code here.'}</span>${cloud.on ? '<a class="btn sm" href="#signin">Sign in</a>' : '<button class="btn sm" data-act="restore">Paste the code</button>'}</div>` : ''}
     <form id="f-start" class="box form" autocomplete="off"><label for="gname">Your name</label><input id="gname" maxlength="40" required autocomplete="given-name"><button class="btn pri big" type="submit">Continue</button></form>
-    <p class="mut">Have a backup file or code? <button class="link" data-act="restore">Restore your progress</button></p></div>`;
+    ${fresh && !cloud.on ? '' : '<p class="mut">Have a backup file or code? <button class="link" data-act="restore">Restore your progress</button></p>'}</div>`;
 }
 
 /* ---------- account forms ---------- */
@@ -63,7 +66,7 @@ export function vAuth(app, kind) {
 export function vWelcome(app) {
   const p = P();
   app.innerHTML = `<div class="page slimp"><h1>Welcome, ${esc(p.name)}</h1><p>Two things help plan your practice. You can change both later in Settings.</p>
-    <form id="f-welcome" class="box form"><label for="goal">Which band do you need?</label><select id="goal">${goalOpts(p.goal)}</select><label for="exam">When is your exam? (optional)</label><input id="exam" type="date" min="${dayKey()}" value="${p.exam || ''}"><button class="btn pri big" type="submit">Continue</button></form>
+    <form id="f-welcome" class="box form"><label for="goal">Which band do you need?</label><select id="goal">${goalOpts(p.goal)}</select><label for="exam">When is your exam? (optional)</label><input id="exam" type="date"${p.exam ? '' : ' class="nodate"'} min="${dayKey()}" value="${p.exam || ''}"><button class="btn pri big" type="submit">Continue</button></form>
     ${p.kind === 'guest' ? `<p class="mut">Your ID on this device is <code>${esc(p.uid)}</code>.</p>` : ''}</div>`;
 }
 
@@ -218,7 +221,7 @@ export function vSettings(app) {
   const voice = (id, k, l, g) => { const auto = TTS.voice(g); return `<div><label for="${id}">${l}</label><select id="${id}" data-set="${k}"><option value="">Automatic${!set[k] && auto ? ' (' + esc(auto.name) + ')' : ''}</option>${vs.map(v => `<option value="${esc(v.name)}"${set[k] === v.name ? ' selected' : ''}>${esc(v.name)}</option>`).join('')}</select></div>`; };
   const sel = (id, k, l, o, d) => `<div><label for="${id}">${l}</label><select id="${id}" data-set="${k}">${o.map(([v, t]) => `<option value="${v}"${String(set[k] ?? d) === String(v) ? ' selected' : ''}>${t}</option>`).join('')}</select></div>`;
   app.innerHTML = `<div class="page setp"><header class="ph"><h1>Settings</h1></header>
-    <section><h2>You</h2><p class="mut">Changes are saved right away.</p><form id="f-me" class="fgrid"><div><label for="myname">Name</label><input id="myname" maxlength="40" required value="${esc(p.name)}"></div><div><label for="goal">Goal</label><select id="goal">${goalOpts(p.goal)}</select></div><div><label for="exam">Exam date</label><input id="exam" type="date" value="${p.exam || ''}"></div></form></section>
+    <section><h2>You</h2><p class="mut">Changes are saved right away.</p><form id="f-me" class="fgrid"><div><label for="myname">Name</label><input id="myname" maxlength="40" required value="${esc(p.name)}"></div><div><label for="goal">Goal</label><select id="goal">${goalOpts(p.goal)}</select></div><div><label for="exam">Exam date</label><input id="exam" type="date"${p.exam ? '' : ' class="nodate"'} value="${p.exam || ''}"></div></form></section>
     ${cloud.on ? '<section id="acct"></section>' : ''}
     <section><h2>Voices</h2><p class="mut">Recordings are read by your device. ${vs.length ? '' : 'This browser has no English voices, so you will see transcripts instead.'}</p><div class="fgrid">${voice('vw', 'voiceW', 'Woman', 'W')}${voice('vm', 'voiceM', 'Man', 'M')}${sel('vr', 'rate', 'Speed', [[0.85, 'Slow'], [1, 'Normal'], [1.1, 'Fast'], [1.2, 'Faster']], 1)}<button class="btn" type="button" data-act="testaudio">${ic('sound', 18)}Listen</button></div></section>
     <section><h2>Display</h2><div class="fgrid">${sel('th', 'theme', 'Colors', [['', 'Same as my device'], ['light', 'Light'], ['dark', 'Dark']], '')}${sel('sz', 'size', 'Text size', [['', 'Normal'], ['l', 'Large'], ['xl', 'Larger']], '')}</div></section>

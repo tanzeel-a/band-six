@@ -64,11 +64,13 @@ export const TTS = {
       const u = new SpeechSynthesisUtterance(s), v = g === 'M' ? vM : vF;
       if (v) { u.voice = v; u.lang = v.lang; } else u.lang = 'en-US';
       u.rate = g === 'M' ? rM : rF; u.pitch = same ? (g === 'M' ? 0.78 : 1.15) : 1;
-      let fired = false, t0 = 0;
+      let fired = false, t0 = 0, wd = 0; const words = s.split(/\s+/).length;
       const go = () => { if (fired) return; fired = true; clearTimeout(wd); setTimeout(next, 120); };
-      /* some browsers never report the end of a sentence */
-      const wd = setTimeout(() => { if (started) go(); else { fired = true; giveUp(); } }, (started ? 3000 : 1500) + s.split(/\s+/).length * (started ? 700 : 250) / (u.rate || 1));
-      u.onstart = () => { started = true; t0 = performance.now(); };
+      /* Two limits. The first voice has a few seconds to start, or there is no sound. Once it speaks, the limit is long:
+         it only helps with browsers that never report the end of a sentence, and must not cut a slow voice short. */
+      const limit = () => { clearTimeout(wd); wd = setTimeout(() => { if (started) go(); else { fired = true; giveUp(); } }, started ? 3000 + words * 700 / u.rate : 2000 + words * 250 / u.rate); };
+      limit();
+      u.onstart = () => { started = true; t0 = performance.now(); limit(); };
       u.onend = () => { started = true; if (t0) learnSpeed(v, s, performance.now() - t0, u.rate); go(); };
       u.onerror = () => { if (started) go(); else { fired = true; clearTimeout(wd); giveUp(); } };
       this.q.push(u);
@@ -89,14 +91,16 @@ export const TTS = {
 /* ---------- speech to text ---------- */
 const Rec = window.SpeechRecognition || window.webkitSpeechRecognition;
 export const SR = {
-  cur: null, denied: false,
+  cur: null, denied: false, off: false,
   usable() { return !!Rec && !this.denied; },
+  /* Why it cannot be used: the microphone was refused, or the device itself does not offer it. Apple needs Dictation for it. */
+  why() { return !this.off ? 'The microphone is blocked for this site. Allow it in the address bar to be scored' : navigator.standalone === true ? 'Speech recognition is off in this app. Try Safari, with Dictation turned on in the keyboard settings, to be scored' : APPLE ? 'Speech recognition is off on this device. Turn on Dictation in the keyboard settings to be scored' : 'Speech recognition is off in this browser'; },
   start(upd) {
     const s = this.cur = {fin: '', part: '', base: '', err: null, restarts: 0, upd: upd || (() => {})};
     try {
       const r = new Rec(); r.lang = 'en-US'; r.continuous = true; r.interimResults = true;
       r.onresult = e => { let f = '', p = ''; for (let i = 0; i < e.results.length; i++) { const x = e.results[i]; if (x.isFinal) f += x[0].transcript + ' '; else p += x[0].transcript; } s.fin = (s.base + ' ' + f).trim(); s.part = p; s.upd(); };
-      r.onerror = e => { if (e.error === 'no-speech') return; s.err = e.error || 'error'; if (/not-allowed|service-not-allowed/.test(s.err)) this.denied = true; s.upd(); };
+      r.onerror = e => { if (e.error === 'no-speech') return; s.err = e.error || 'error'; if (/not-allowed/.test(s.err)) this.denied = true; if (s.err === 'service-not-allowed') this.off = true; s.upd(); };
       r.onend = () => {
         /* Chrome stops after a pause; keep listening until the answer time is over */
         if (!s.stopping && !s.err && s.restarts < 8) { s.restarts++; s.base = (s.fin + ' ' + s.part).trim(); s.part = ''; try { r.start(); return; } catch (e) {} }

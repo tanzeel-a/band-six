@@ -33,7 +33,7 @@ export function ctHtml(it, a, done) {
     if (x.s !== undefined) return esc(x.s);
     const k = j++;
     if (done) { const ok = okBlank(a[k], x); return `${esc(x.pre)}${esc(x.vis)}<b class="${ok ? 'ok' : 'no'}">${esc(x.miss)}</b>${ok ? '' : `<span class="was">${a[k] ? 'not ' + esc(a[k]) : 'empty'}</span>`}${esc(x.post)}`; }
-    return `<span class="gap">${esc(x.pre)}${esc(x.vis)}<input type="text" data-ct="${k}" aria-label="${esc(x.vis)}, ${x.miss.length} letters missing" maxlength="${x.miss.length}" style="--n:${x.miss.length}" placeholder="${'_'.repeat(x.miss.length)}" value="${esc(a[k] || '')}" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">${esc(x.post)}</span>`;
+    return `<span class="gap">${esc(x.pre)}${esc(x.vis)}<input type="text" data-ct="${k}" aria-label="${esc(x.vis)}, ${x.miss.length} letters missing" maxlength="${x.miss.length}" style="--n:${x.miss.length}" placeholder="${'_'.repeat(x.miss.length)}" value="${esc(a[k] || '')}" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="${k < c.blanks.length - 1 ? 'next' : 'done'}">${esc(x.post)}</span>`;
   }).join('')}</p>`;
 }
 const ctResult = (it, a) => { const n = ctest(it[2]).blanks.filter((b, j) => okBlank(a[j], b)).length; return `<div class="fbk ${n >= 9 ? 'good' : 'bad'}" role="status"><b>${n} of 10 words right</b>${n < 10 ? '<span>The letters in red were wrong or missing.</span>' : ''}</div>`; };
@@ -155,16 +155,16 @@ const micCheck = () => SR.usable() || REC.usable() ? `<div class="miccheck"><but
 
 function bsView(t, st, done) {
   const it = IDX[st.id].it, ps = bsParse(it[4]), order = t.ans[st.id] || [], ok = done && bsOk(it, order);
-  const bank = perm(t.seed, st.id, ps.ch.length).filter(i => !order.includes(i));
+  const all = perm(t.seed, st.id, ps.ch.length), bank = all.filter(i => !order.includes(i));
   return `<p class="dir">Put the word groups in order to make a reply.</p><blockquote class="line">${esc(it[3])}</blockquote>
     <div class="slots${done ? (ok ? ' good' : ' bad') : ''}" aria-label="Your sentence">${ps.given ? `<span class="given">${esc(ps.given)}</span>` : ''}${order.map((ci, k) => `<button class="chip in" data-act="bsout" data-k="${k}" aria-label="Remove ${esc(ps.ch[ci])}"${done ? ' disabled' : ''}>${esc(ps.ch[ci])}</button>`).join('')}${done ? '' : bank.map(() => '<span class="ghost"></span>').join('')}<span class="given">${esc(ps.end)}</span></div>
-    ${done ? explain(ok, bsText(it)) : `<div class="wbank" aria-label="Word groups">${bank.map(ci => `<button class="chip" data-act="bsin" data-c="${ci}">${esc(ps.ch[ci])}</button>`).join('')}</div><p class="mut small">Tap a group to add it. Tap it in the sentence to take it out. ${order.length ? '<button class="link" data-act="bsclear">Clear all</button>' : ''}</p>`}`;
+    ${done ? explain(ok, bsText(it)) : `<div class="wbank" aria-label="Word groups">${all.map(ci => order.includes(ci) ? `<span class="chip used" aria-hidden="true">${esc(ps.ch[ci])}</span>` : `<button class="chip" data-act="bsin" data-c="${ci}">${esc(ps.ch[ci])}</button>`).join('')}</div><p class="mut small">Tap a group to add it. Tap it in the sentence to take it out. ${order.length ? '<button class="link" data-act="bsclear">Clear all</button>' : ''}</p>`}`;
 }
 function essayView(t, st, it, done) {
   const em = st.k === 'em', v = t.ans[st.id] || '', ini = nm => esc(nm.replace('Dr. ', '')[0]);
   const left = em ? `<p>${esc(it[2])}</p><p><b>Write an email to ${esc(it[3])}. In your email:</b></p><ul>${it[4].map(x => `<li>${esc(x)}</li>`).join('')}</ul><p class="mut small">Write as much as you can, in complete sentences.</p>`
     : `<p class="dir">Your class is having an online discussion.</p><div class="post prof"><b><span class="av">${ini(it[2])}</span>${esc(it[2])}</b><p>${esc(it[3])}</p></div>${it[4].map(([nm, s]) => `<div class="post"><b><span class="av">${ini(nm)}</span>${esc(nm)}</b><p>${esc(s)}</p></div>`).join('')}<p class="mut small">Give your opinion, support it, and add something of your own to the discussion. Aim for at least 100 words.</p>`;
-  const right = done ? feedbackHtml(st.k, it, v) : `<label for="essay">${em ? 'Your email' : 'Your post'}</label><textarea class="essay" id="essay" data-id="${esc(st.id)}" spellcheck="false" autocapitalize="sentences">${esc(v)}</textarea><div class="wc"><span id="wc">${plural(countWords(v), 'word')}</span><span>${drill() ? 'No time limit here' : 'Spell-check is off, as in the real test'}</span></div>`;
+  const right = done ? feedbackHtml(st.k, it, v) : `<label for="essay">${em ? 'Your email' : 'Your post'}</label><textarea class="essay" id="essay" data-id="${esc(st.id)}" spellcheck="false" autocapitalize="sentences">${esc(v)}</textarea><div class="wc"><span id="wc">${plural(countWords(v), 'word')}</span>${drill() ? '<span>No time limit here</span>' : `<span class="nokb">Spell-check is off, as in the real test</span>${P().set.hideClock ? '' : `<span class="kb" id="clock2">${mmss(t.time[st.g])}</span>`}`}</div>`;
   return `<div class="split"><div class="src plain" tabindex="0">${left}</div><div>${right}</div></div>`;
 }
 export function feedbackHtml(k, it, txt, sc) {
@@ -211,8 +211,10 @@ export function spFeedback(lr, text, a) {
   return `<blockquote class="line">${lr ? wordsHtml(text, x) : esc(text)}</blockquote><div class="fscore"><b>${fb(x.score)}</b><span>of 5, ${lr ? pct(x.acc) + ' of the words matched' : `${x.n} words, about ${x.wpm} a minute, ${plural(x.conn, 'linking word')}`}</span></div><p><span class="mut">The browser heard:</span> “${esc(a.tx)}”</p>${lr ? '<p class="mut small">Underlined words were missing or different. Speech recognition makes mistakes too.</p>' : `<p class="mut small">${esc(TIPS['S.iv'])} Strong answers usually reach 70 to 110 words.</p>`}`;
 }
 const spRender = () => { const b = $('#spbox'), st = cur(); if (b && st && (st.k === 'lr' || st.k === 'iv')) { if (T().ans[stepKey(st)] && drill()) rerender(); else b.innerHTML = spView(T(), st); } };
+/* Safari plays the start signal only if its audio was opened inside a tap, so Play opens it. */
+function audio() { try { const c = beep.c || (beep.c = new (window.AudioContext || window.webkitAudioContext)()); if (c.state !== 'running') c.resume(); return c; } catch (e) {} }
 function beep() {
-  try { const c = beep.c || (beep.c = new (window.AudioContext || window.webkitAudioContext)()), o = c.createOscillator(), g = c.createGain(); o.frequency.value = 880; g.gain.setValueAtTime(0.0001, c.currentTime); g.gain.exponentialRampToValueAtTime(0.15, c.currentTime + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, c.currentTime + 0.22); o.connect(g).connect(c.destination); o.start(); o.stop(c.currentTime + 0.25); } catch (e) {}
+  try { const c = audio(), o = c.createOscillator(), g = c.createGain(); o.frequency.value = 880; g.gain.setValueAtTime(0.0001, c.currentTime); g.gain.exponentialRampToValueAtTime(0.15, c.currentTime + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, c.currentTime + 0.22); o.connect(g).connect(c.destination); o.start(); o.stop(c.currentTime + 0.25); } catch (e) {}
 }
 async function spRecord() {
   const s = spx; if (!s) return; const key = s.key;
@@ -228,7 +230,7 @@ async function spRecord() {
     if (l) l.textContent = (r.fin + ' ' + r.part).trim();
     if (r.err && spx && spx.key === key && spx.phase === 'rec' && spx.auto && !(r.fin + r.part).trim()) {
       const blocked = SR.denied; SR.abort(); spx.auto = false;
-      spx.note = blocked ? 'The microphone is blocked for this site. Allow it in the address bar to be scored, or speak aloud and rate yourself.' : 'Speech to text did not work this time. Keep speaking, then rate yourself.'; spRender();
+      spx.note = blocked ? SR.why() + ', or speak aloud and rate yourself.' : 'Speech to text did not work this time. Keep speaking, then rate yourself.'; spRender();
     }
   });
   beep(); spRender(); clearInterval(spTimer);
@@ -244,7 +246,7 @@ async function spEnd() {
   const heard = SR.cur, [tx] = await Promise.all([heard ? SR.stop() : '', REC.stop()]);
   if (spx !== s) return;
   if (tx) { spSave({tx, mode: 'web', dur: respSecs(IDX[st.id], st) - Math.max(0, s.left)}); return; }
-  if (heard) s.note = SR.denied ? 'The microphone is blocked, so please rate yourself.' : 'No speech was picked up, so please rate yourself.';
+  if (heard) s.note = SR.denied ? SR.why() + ', or rate yourself.' : 'No speech was picked up, so please rate yourself.';
   s.phase = 'rate'; spRender();
 }
 function spSave(a) { const t = T(), st = cur(); t.ans[stepKey(st)] = a; if (drill()) t.done[stepKey(st)] = 1; spx = null; keep(true); spRender(); }
@@ -259,6 +261,7 @@ setInterval(() => {
   if (st.g[0] === 'L' && TTS.playing) { if (box) box.classList.add('paused'); return; }
   if (box) box.classList.remove('paused');
   t.time[st.g] -= 1;
+  const c2 = $('#clock2'); if (c2) c2.textContent = mmss(t.time[st.g]);
   if (c) { c.textContent = mmss(t.time[st.g]); box.classList.toggle('low', t.time[st.g] <= 60); }
   if (t.time[st.g] <= 0) {
     let last = -1; t.steps.forEach((s, i) => { if (s.g === st.g) last = i; });
@@ -318,7 +321,7 @@ export const runActs = {
   testaudio: () => TTS.retry().speak([['W', 'This is a sound check.'], ['M', 'If you can hear us clearly, you are ready.']], ok => toast(ok ? 'If you heard two voices, you are ready.' : 'This browser did not play the voice. You will see transcripts instead. Chrome, Edge and Safari usually work.')),
   async miccheck(b) {
     const out = $('#micres'); b.disabled = true; out.textContent = 'Say a short sentence now…';
-    if (SR.usable()) { SR.start(() => { const r = SR.cur; if (r && out.isConnected) out.textContent = (r.fin + ' ' + r.part).trim() || (r.err ? '' : 'Listening…'); }); await wait(5000); const err = SR.cur && SR.cur.err, tx = await SR.stop(); if (!out.isConnected) return; out.textContent = tx ? `Works. The browser heard: “${tx}”` : SR.denied ? 'The microphone is blocked. Allow it for this site in the address bar.' : err ? 'Speech to text is not available right now. You can rate yourself instead.' : 'Nothing was picked up. Check which microphone is selected.'; }
+    if (SR.usable()) { SR.start(() => { const r = SR.cur; if (r && out.isConnected) out.textContent = (r.fin + ' ' + r.part).trim() || (r.err ? '' : 'Listening…'); }); await wait(5000); const err = SR.cur && SR.cur.err, tx = await SR.stop(); if (!out.isConnected) return; out.textContent = tx ? `Works. The browser heard: “${tx}”` : SR.denied ? SR.why() + '. Without it you rate yourself.' : err ? 'Speech to text is not available right now. You can rate yourself instead.' : 'Nothing was picked up. Check which microphone is selected.'; }
     else { const on = await REC.start(); if (on) { await wait(3000); await REC.stop(); } if (!out.isConnected) return; out.innerHTML = on && REC.url ? `Listen back: <audio controls src="${REC.url}"></audio>` : 'The microphone is not available. Allow it for this site in the address bar.'; }
     b.disabled = false;
   },
@@ -326,7 +329,7 @@ export const runActs = {
   bsout: b => { const t = T(), st = cur(); (t.ans[st.id] || []).splice(+b.dataset.k, 1); keep(); redrawBs(t, st); },
   bsclear: () => { const t = T(), st = cur(); t.ans[st.id] = []; keep(); redrawBs(t, st); },
   spplay: () => {
-    const st = cur(), e = IDX[st.id], s = spx; if (!s) return; s.phase = 'playing'; spRender();
+    const st = cur(), e = IDX[st.id], s = spx; if (!s) return; s.phase = 'playing'; spRender(); audio();
     TTS.speak([[e.it[2], e.it[4][st.si]]], ok => { if (spx !== s) return; s.noAudio = ok === false; if (SR.usable() || REC.usable() || !s.noAudio) spRecord(); else { s.phase = 'answer'; spRender(); } });
   },
   spsay: () => { const st = cur(), e = IDX[st.id]; TTS.speak([[e.it[2], e.it[4][st.si]]]); },

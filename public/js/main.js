@@ -177,7 +177,7 @@ document.addEventListener('submit', e => {
   else if (f.id === 'f-signup') working(f, async () => { cloud.newName = v('nm'); try { await signUp(v('nm'), v('em'), $('#pw').value); } catch (x) { cloud.newName = ''; throw x; } });
   else if (f.id === 'f-reset') working(f, async () => { const to = v('em'); await resetPassword(to); app.innerHTML = `<div class="page slimp"><h1>Check your email</h1><p>If ${esc(to)} has an account, a link to set a new password is on its way. It can take a few minutes. Look in your spam folder too.</p><p><a class="btn" href="#signin">Back to sign in</a></p></div>`; });
 });
-document.addEventListener('input', e => { if (R.mode) runInput(e.target); else if (e.target.id === 'wq') wordInput(e.target); });
+document.addEventListener('input', e => { if (e.target.type === 'date') e.target.classList.toggle('nodate', !e.target.value); if (R.mode) runInput(e.target); else if (e.target.id === 'wq') wordInput(e.target); });
 document.addEventListener('change', e => {
   const el = e.target; if (el.id === 'wf') { wordInput(el); return; }
   if (el.closest('#f-me')) { saveMe(); return; }
@@ -188,6 +188,9 @@ document.addEventListener('keydown', e => { if (VIEW === 'words') { wordKey(e); 
 
 /* ---------- life of the page ---------- */
 addEventListener('hashchange', route);
+/* While the on-screen keyboard is open, bars pinned to the bottom edge would cover what is being typed. */
+const vv = window.visualViewport, root = document.documentElement;
+if (vv) vv.addEventListener('resize', () => { root.toggleAttribute('data-kb', root.clientHeight - vv.height * vv.scale > 140); root.style.setProperty('--seen', Math.floor(vv.height) + 'px'); });
 addEventListener('pagehide', write);
 addEventListener('online', wake);
 addEventListener('storage', e => { if (e.key === KEY && catchUp()) { if (P()) redraw(); else { look(); route(); } } });
