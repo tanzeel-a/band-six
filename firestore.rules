@@ -1,0 +1,28 @@
+rules_version = '2';
+
+// Each learner can read and write only the documents under their own user id. Everything else is closed.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function mine(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+    function data() {
+      return request.resource.data;
+    }
+    match /users/{uid} {
+      allow get, delete: if mine(uid);
+      allow create, update: if mine(uid)
+        && data().keys().hasOnly(['v', 'rev', 'at', 'j']) && data().keys().hasAll(['v', 'rev', 'at', 'j'])
+        && data().v is int && data().rev is int && data().at is int
+        && data().j is string && data().j.size() < 900000;
+
+      match /tests/{id} {
+        allow read, delete: if mine(uid);
+        allow create, update: if mine(uid) && id.size() < 40
+          && data().keys().hasOnly(['v', 'at', 'j']) && data().keys().hasAll(['v', 'at', 'j'])
+          && data().v is int && data().at is int
+          && data().j is string && data().j.size() < 300000;
+      }
+    }
+  }
+}
