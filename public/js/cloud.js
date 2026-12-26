@@ -37,13 +37,16 @@ export function boot() {
 }
 
 /* ---------- signing in ---------- */
+/* The links in the emails open a Firebase page. This adds a button there that leads back to the site. If the web address is
+   not on the project's list of allowed domains, the email is sent without the button. */
+const mail = send => send({url: location.origin + location.pathname + '#signin'}).catch(e => { if (/continue-ur[il]/.test(String(e && e.code))) return send(); throw e; });
 /* The browser checks the length too; this is for forms filled in by scripts and extensions. */
 const strong = pass => { if (String(pass).length < 8) throw Object.assign(new Error('weak'), {code: 'auth/weak-password'}); };
 export async function signUp(name, email, pass) {
   strong(pass); await boot();
   const c = await A.createUserWithEmailAndPassword(auth, email, pass);
   await A.updateProfile(c.user, {displayName: name}).catch(() => {});
-  A.sendEmailVerification(c.user).catch(() => {});
+  mail(o => A.sendEmailVerification(c.user, o)).catch(() => {});
   return c.user;
 }
 /* Firebase answers a wrong password with different codes, depending on the project's settings. One place, one message. */
@@ -51,8 +54,8 @@ const WRONG = ['auth/wrong-password', 'auth/user-not-found', 'auth/invalid-crede
 const as = (job, code) => job.catch(e => { throw WRONG.includes(e.code) ? Object.assign(new Error(code), {code}) : e; });
 export async function signIn(email, pass) { await boot(); return (await as(A.signInWithEmailAndPassword(auth, email, pass), 'auth/invalid-credential')).user; }
 export async function google() { await boot(); return (await A.signInWithPopup(auth, new A.GoogleAuthProvider())).user; }
-export async function resetPassword(email) { await boot(); await A.sendPasswordResetEmail(auth, email).catch(e => { if (e.code !== 'auth/user-not-found') throw e; }); }
-export async function resendVerify() { await boot(); await A.sendEmailVerification(auth.currentUser); }
+export async function resetPassword(email) { await boot(); await mail(o => A.sendPasswordResetEmail(auth, email, o)).catch(e => { if (e.code !== 'auth/user-not-found') throw e; }); }
+export async function resendVerify() { await boot(); await mail(o => A.sendEmailVerification(auth.currentUser, o)); }
 export async function refreshUser() { if (!auth || !auth.currentUser) return; await auth.currentUser.reload().catch(() => {}); cloud.user = auth.currentUser; notify(); }
 export const hasPassword = () => !!(cloud.user && cloud.user.providerData.some(x => x.providerId === 'password'));
 export async function confirmIdentity(pass) {
