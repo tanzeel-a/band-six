@@ -82,7 +82,7 @@ body[data-frame=open]{grid-template:"bar" auto "main" 1fr "foot" auto/minmax(0,1
 
 /* ---------- the next step: a highlighted field with the timing marks of an answer sheet ---------- */
 .next{position:relative;background:var(--field);color:var(--fink);border-radius:20px;padding:30px 32px 26px 58px;overflow:hidden}
-.next::before,.tryit::before{content:"";position:absolute;left:20px;top:26px;bottom:26px;width:14px;background:repeating-linear-gradient(var(--fline) 0 7px,transparent 7px 21px)}
+.next::before,.tryit::before{content:"";position:absolute;left:20px;top:19px;bottom:19px;width:14px;background:linear-gradient(transparent 7px,var(--fline) 7px 14px,transparent 14px) 0 0/100% 21px repeat round}
 .next h1{font-size:clamp(1.9rem,4.2vw,2.8rem)}.next p{max-width:58ch;margin:.7em 0 1.1em}.next .mut{color:var(--fmut)}.next .link{text-decoration-color:currentColor}
 .next .btn:not(.pri){background:transparent;border-color:var(--fline)}
 .next.slim{display:flex;flex-wrap:wrap;gap:14px 28px;align-items:center;justify-content:space-between;padding-top:24px;padding-bottom:24px}.next.slim p{margin:.4em 0 0}
@@ -203,3 +203,4 @@ pre{font:400 1rem/1.6 var(--p);white-space:pre-wrap;overflow-wrap:anywhere;backg
 .slimp h1+.box,.slimp h1+.note{margin-top:18px}.slimp .note+.box{margin-top:14px}.slimp .fgt{margin:12px 0 0}.modal h2+form>label:first-child{margin-top:16px}
 input[type=file]{width:100%;padding:4px 0;color:var(--mut)}input[type=file]::file-selector-button{font:inherit;font-weight:600;color:var(--ink);background:var(--card);border:1.5px solid var(--line2);border-radius:10px;padding:8px 14px;margin-right:12px;cursor:pointer}input[type=file]::file-selector-button:hover{background:var(--sunk)}
 .ex .meter{min-width:0}
+.touch{display:none}@media (hover:none) and (pointer:coarse){.touch{display:block}.keys{display:none}}

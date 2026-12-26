@@ -24,7 +24,7 @@ function learnSpeed(v, text, ms, rate) {
 const APPLE = /Mac|iPhone|iPad|iPod/.test(navigator.platform || navigator.userAgent);
 export const TTS = {
   ok: 'speechSynthesis' in window && typeof window.SpeechSynthesisUtterance === 'function',
-  vs: [], q: [], playing: false, cancel: null, set: {}, failed: 0, onvoices() {},
+  vs: [], q: [], playing: false, cancel: null, set: {}, failed: 0, cut: -1000, onvoices() {},
   /* no sound at the last try, less than three minutes ago */
   dead() { return !this.ok || Date.now() - this.failed < 180000; },
   retry() { this.failed = 0; return this; },
@@ -72,12 +72,18 @@ export const TTS = {
       u.onend = () => { started = true; if (t0) learnSpeed(v, s, performance.now() - t0, u.rate); go(); };
       u.onerror = () => { if (started) go(); else { fired = true; clearTimeout(wd); giveUp(); } };
       this.q.push(u);
-      setTimeout(() => { if (done) return; try { speechSynthesis.speak(u); } catch (e) { fired = true; clearTimeout(wd); giveUp(); } }, turn ? 180 : 0);
+      const say = () => { if (done) return; try { speechSynthesis.speak(u); } catch (e) { fired = true; clearTimeout(wd); giveUp(); } };
+      if (turn) setTimeout(say, 180); else say();
     };
-    try { speechSynthesis.cancel(); } catch (e) {}
-    setTimeout(next, 80);
+    /* Phones allow the first speech only directly inside a tap, so it starts at once. After a voice was cut off, browsers need
+       a moment before the next sentence; without it Chrome stays silent. */
+    const gap = this.cut + 80 - performance.now(); if (gap > 0) setTimeout(next, gap); else next();
   },
-  stop() { if (this.cancel) this.cancel(); this.cancel = null; this.playing = false; if (this.ok) { try { speechSynthesis.cancel(); } catch (e) {} } this.q = []; }
+  stop() {
+    if (this.cancel) this.cancel(); this.cancel = null; this.playing = false;
+    if (this.ok && (this.q.length || speechSynthesis.speaking || speechSynthesis.pending)) { this.cut = performance.now(); try { speechSynthesis.cancel(); } catch (e) {} }
+    this.q = [];
+  }
 };
 
 /* ---------- speech to text ---------- */

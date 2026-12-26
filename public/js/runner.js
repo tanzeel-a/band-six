@@ -139,12 +139,12 @@ const notes = t => `<details class="notes"${t.notesOpen ? ' open' : ''}><summary
 
 function introView(s) {
   const X = {
-    R: ['About 30 minutes, in two parts of 15 minutes each.', ['ct', 'dl', 'ap'], ['Type the missing letters to finish each word in a short paragraph.', 'Notices, emails, messages and schedules, with a few questions each.', 'Short academic texts: main idea, details, inference, vocabulary and purpose.'], 'Within a part you can go back, skip and flag questions. Keys: A–D choose, arrow keys move, F flags.'],
+    R: ['About 30 minutes, in two parts of 15 minutes each.', ['ct', 'dl', 'ap'], ['Type the missing letters to finish each word in a short paragraph.', 'Notices, emails, messages and schedules, with a few questions each.', 'Short academic texts: main idea, details, inference, vocabulary and purpose.'], 'Within a part you can go back, skip and flag questions.', 'Keys: A–D choose, arrow keys move, F flags.'],
     L: ['About 30 minutes, in two parts. You get 8 minutes per part to answer; the clock stops while a recording plays.', ['car', 'cv', 'tk'], ['Hear one line and pick the best reply.', 'Conversations and announcements from campus and daily life.', 'Short talks from different subjects.'], 'Each recording plays once, as in the real test. You can take notes.'],
     W: ['23 minutes: 6 for the sentences, 7 for the email, 10 for the discussion.', ['bs', 'em', 'ad'], ['Put the word groups in order to make a correct reply.', 'Answer a situation and cover all three points.', 'Give and support your opinion in a class discussion, in 100 words or more.'], 'Each task has its own clock. When it runs out, your work is handed in as it is.'],
     S: ['About 8 minutes.', ['lr', 'iv'], ['Hear seven sentences and repeat each one exactly.', 'Answer four questions, 45 seconds each, without preparation time.'], micNote()]}[s];
-  return `<div class="pane intro"><h2>${SEC[s]}</h2><p class="lead">${esc(X[0])}</p><dl>${X[1].map((k, i) => `<div><dt>${esc(k === 'cv' ? 'Conversations and announcements' : TASK[k])}</dt><dd>${esc(X[2][i])}</dd></div>`).join('')}</dl><p class="mut">${esc(X[3])}</p>
-    ${s === 'L' ? (TTS.ok ? `<p><button class="btn" data-act="testaudio">${ic('sound')}Test the sound</button></p>` : '<p class="warn">This browser cannot speak text aloud, so you will read the transcripts instead.</p>') : ''}
+  return `<div class="pane intro"><h2>${SEC[s]}</h2><p class="lead">${esc(X[0])}</p><dl>${X[1].map((k, i) => `<div><dt>${esc(k === 'cv' ? 'Conversations and announcements' : TASK[k])}</dt><dd>${esc(X[2][i])}</dd></div>`).join('')}</dl><p class="mut">${esc(X[3])}${X[4] ? ` <span class="keys">${esc(X[4])}</span>` : ''}</p>
+    ${s === 'L' ? (TTS.ok ? `<p><button class="btn" data-act="testaudio">${ic('sound')}Test the sound</button></p><p class="mut touch">On a phone, turn off silent mode first.</p>` : '<p class="warn">This browser cannot speak text aloud, so you will read the transcripts instead.</p>') : ''}
     ${s === 'S' ? micCheck() : ''}
     <button class="btn pri big" data-act="adv">Begin ${SEC[s]}</button></div>`;
 }
